@@ -88,7 +88,34 @@ jobs:
 
       # UI crate 内不启动窗口的纯逻辑单测；联网测试标为 ignored
       - name: Test app logic
-        run: cargo test -p wake
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test -p wake 2>&1 | tee app-test.log
+
+      # fork 拿不到日志下载权限:失败时把编译错误与失败的测试写成 annotation(check-runs 的
+      # annotation 公开可读),每条最多 4000 字、最多 10 条
+      - name: Report app test errors
+        if: failure()
+        shell: bash
+        run: |
+          [ -f app-test.log ] || exit 0
+          PY=$(command -v python3 || command -v python)
+          "$PY" - <<'PYEOF'
+          import re
+          text = open("app-test.log", encoding="utf-8", errors="replace").read()
+          # 每条从 `error…:` / 失败测试的 `---- … stdout ----` 那一行起,到下一个空行止
+          start = r"^(?:error(?:\[E\d+\])?:|---- .* ----$)"
+          picked = [m.group(0).strip() for m in
+                    re.finditer(start + r".*?(?=\n[ \t]*\n|\Z)", text, re.M | re.S)]
+          for b in picked[:10]:
+              title = b.splitlines()[0][:200].replace(":", " -").replace(",", " ")
+              msg = b[:4000].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error title={title}::{msg}")
+          if not picked:
+              tail = text[-4000:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error title=app test log tail::{tail}")
+          PYEOF
 
       # GPUI 窗口层仍以三平台编译通过为门槛
       - name: Build app
