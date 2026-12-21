@@ -28,3 +28,10 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 2
+
+# gpui-component(fd3bc2b)的调试检查器 inspector.rs 还按旧签名调 gpui 的
+# register_inspector_element(新版要一个返回闭包的工厂),它只在 debug_assertions 或
+# inspector feature 下编译。Wake 不用检查器,dev/test 构建对这一个包关掉 debug_assertions
+# 就不编它;release 本来就不编。升级 gpui-component 后可删
+[profile.dev.package.gpui-component]
+debug-assertions = false
