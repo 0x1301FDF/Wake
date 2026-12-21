@@ -648,7 +648,11 @@ impl AgentAdapter for KiroV3Adapter {
 
     fn parse_session(&self, r: &SessionFileRef) -> Result<ParsedSession> {
         let (meta, parsed) = self.parse(r, false)?;
-        Ok(ParsedSession::derive(meta, &parsed.messages, parsed.unknown))
+        Ok(ParsedSession::derive(
+            meta,
+            &parsed.messages,
+            parsed.unknown,
+        ))
     }
 
     fn parse_transcript(&self, r: &SessionFileRef) -> Result<ParsedTranscript> {
@@ -675,7 +679,9 @@ impl AgentAdapter for KiroV3Adapter {
         if !file.is_file() {
             return Ok(Vec::new());
         }
-        Ok(parse_sub_session(dir, &file, sidechain_id, true)?.0.messages)
+        Ok(parse_sub_session(dir, &file, sidechain_id, true)?
+            .0
+            .messages)
     }
 
     /// 子代理挂到派它的会话下面(它的转录就在会话目录的 sub-executions/ 里)
