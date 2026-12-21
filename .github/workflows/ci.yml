@@ -65,6 +65,11 @@ jobs:
           "WAKE_TEST_CYGWIN_ROOT=$env:CYGWIN_ROOT" >> $env:GITHUB_ENV
           "WAKE_TEST_CWRSYNC_BIN=$env:ChocolateyInstall\lib\rsync\tools\bin" >> $env:GITHUB_ENV
 
+      # 先把测试编出来,下面 5 分钟的门只计跑测试的时间:fork 拿不到上游的 cargo 缓存,
+      # Windows 上冷编译 wake-core 就要 5 分钟以上,超时让整个 job 失败、缓存也就存不下来
+      - name: Build remote sync paths test
+        run: cargo test -p wake-core --test remote_sync_paths --no-run
+
       # 真 rsync + 同运行时的假 SSH,不连外网;覆盖 Windows 盘符和并行缓存目录。
       - name: Test remote sync paths
         timeout-minutes: 5
