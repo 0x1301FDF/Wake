@@ -1,0 +1,37 @@
+# macOS 测试包:手动触发,在 macos-15(Apple 芯片)runner 上跑 make-app.sh——本机架构、
+# ad-hoc 签名,打 zip 传 artifact,供本地测试下载。不建 Release、不传发布资产;发版产物
+# (Universal)由 release.yml 的 macos job 出。与 ci.yml 互不相干:CI 管测试与编译门槛,
+# 这里只管打包。
+# artifact 不保留文件权限与签名结构,所以先用 ditto 打成 zip 再传(下载下来是 zip 套 zip)。
+name: macOS artifact
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build macOS zip
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      # release 构建 + 图标 + Info.plist + ad-hoc 签名;ditto 打 zip 保签名与资源结构
+      - name: Package
+        run: |
+          scripts/make-app.sh
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          SHA=$(git rev-parse --short HEAD)
+          ditto -c -k --keepParent --sequesterRsrc dist/Wake.app "dist/Wake-${VERSION}-${SHA}-macos-arm64.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wake-macos-arm64
+          path: dist/Wake-*-macos-arm64.zip
+          if-no-files-found: error
