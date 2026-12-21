@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # chore/** 是 fork 上试依赖升级的分支,推上来就跑一遍,不用开 PR
+    branches: [main, 'chore/**']
   pull_request:
 
 env:
