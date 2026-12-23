@@ -1,7 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [0.11.4] — 2026-12-23
 
+- New: Wake tells you before Claude Code deletes old sessions. A notice above the session list counts the sessions due in the next 7 days; open it to see which ones, and the one setting that keeps them longer (#80, thanks @yifengingit)
+
+## [0.11.3] — 2026-12-23
+
+- New: Finch sessions are indexed from `~/.finch/pi/sessions`. Wake follows the conversation as it stands now, so answers you regenerated and prompts you edited aren't listed twice, and a session you branched inside Finch is listed under the original. No Open In, since Finch has no command line (#92, thanks @yangmingyuan380)
+- Fix: Long Antigravity replies and tool output are no longer cut off: Wake reads the full transcript when Antigravity keeps one (#91, thanks @humgent)
 - Fix: The Resume button keeps its rounded corners when you hover over it (#96, thanks @jacobmichels)
 
 ## [0.11.2] — 2026-12-23
