@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.2] — 2026-12-23
+
+- New: Kiro CLI 3 and Kiro IDE sessions, with sub-agents listed under the session that started them (#94, thanks @0x1301FDF)
+- New: Open In resumes Kiro sessions with `kiro-cli` (#94, thanks @0x1301FDF)
+- New: Open In → Rex on macOS (#94, #95, thanks @0x1301FDF)
+- New: `npx wake-wrapped` draws your year as an image on a computer without Wake. Nothing to install, nothing uploaded
+- New: `wake-cli wrapped` works before Wake has built its index, and `--style` picks Sunburst, Orbit, Flow or Heatmap
+- Update: The year in review styles are now called Sunburst, Orbit, Flow and Heatmap
+- Fix: Success messages such as "Image copied" now show a check mark on the left instead of a blank space
+
 ## [0.11.1] — 2026-12-22
 
 - New: Share on X from the year in review: Wake copies the picture and opens a new post for you to paste it into
