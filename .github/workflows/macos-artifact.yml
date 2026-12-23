@@ -1,41 +1,66 @@
-# macOS 测试包:手动触发,在 macos-15(Apple 芯片)runner 上跑 make-app.sh——本机架构、
-# ad-hoc 签名,打 zip 传 artifact,供本地测试下载。不建 Release、不传发布资产;发版产物
-# (Universal)由 release.yml 的 macos job 出。与 ci.yml 互不相干:CI 管测试与编译门槛,
-# 这里只管打包。
+# macOS 测试包:ad-hoc 签名的 Wake.app,打 zip 传 artifact,供本地测试下载。不建 Release、
+# 不传发布资产;发版产物由 release.yml 的 macos job 出。与 ci.yml 互不相干:CI 管测试与编译
+# 门槛,这里只管打包。
 # artifact 不保留文件权限与签名结构,所以先用 ditto 打成 zip 再传(下载下来是 zip 套 zip)。
+#
+# 两种机器:
+# - macos-15(Apple 芯片):只打 arm64,快。GitHub 的 arm64 macOS 机器常常排不上,等约
+#   15 分钟就被取消("not acquired by Runner")
+# - macos-15-intel:打 Universal(arm64 + x86_64),Apple 芯片上照样原生运行;慢一些,但好排
 name: macOS artifact
 
 on:
   workflow_dispatch:
-  # 没有 GitHub 登录(gh / 令牌)也能出包:把要打的提交推到 build/macos 分支,
-  # 例如 git push -f origin main:build/macos
+    inputs:
+      runner:
+        description: 'macos-15 = Apple silicon, arm64 only; macos-15-intel = Universal'
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
+  # 没有 GitHub 登录(gh / 令牌)也能出包:把要打的提交推到这两个分支之一。同一个提交再推不会
+  # 触发,重试时先删分支再推:
+  #   git push origin --delete build/macos; git push origin main:build/macos
+  #   (build/macos-intel 同理)
   push:
-    branches: ['build/macos']
+    branches: ['build/macos', 'build/macos-intel']
 
 jobs:
   build:
-    name: Build macOS zip
-    runs-on: macos-15
+    name: Build macOS zip (${{ inputs.runner || (github.ref_name == 'build/macos-intel' && 'macos-15-intel') || 'macos-15' }})
+    runs-on: ${{ inputs.runner || (github.ref_name == 'build/macos-intel' && 'macos-15-intel') || 'macos-15' }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
+      # Intel 机器上打 Universal:两个 target 都要装
+      - name: Install both macOS targets
+        if: runner.arch == 'X64'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
       # release 构建 + 图标 + Info.plist + ad-hoc 签名;ditto 打 zip 保签名与资源结构
       - name: Package
+        id: package
         run: |
-          scripts/make-app.sh
+          if [ "$RUNNER_ARCH" = "X64" ]; then
+            scripts/make-app.sh --universal
+            KIND=universal
+          else
+            scripts/make-app.sh
+            KIND=arm64
+          fi
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           SHA=$(git rev-parse --short HEAD)
-          ditto -c -k --keepParent --sequesterRsrc dist/Wake.app "dist/Wake-${VERSION}-${SHA}-macos-arm64.zip"
+          ditto -c -k --keepParent --sequesterRsrc dist/Wake.app "dist/Wake-${VERSION}-${SHA}-macos-${KIND}.zip"
+          echo "kind=$KIND" >> "$GITHUB_OUTPUT"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wake-macos-arm64
-          path: dist/Wake-*-macos-arm64.zip
+          name: wake-macos-${{ steps.package.outputs.kind }}
+          path: dist/Wake-*-macos-*.zip
           if-no-files-found: error
