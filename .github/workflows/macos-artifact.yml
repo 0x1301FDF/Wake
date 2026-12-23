@@ -7,6 +7,10 @@ name: macOS artifact
 
 on:
   workflow_dispatch:
+  # 没有 GitHub 登录(gh / 令牌)也能出包:把要打的提交推到 build/macos 分支,
+  # 例如 git push -f origin main:build/macos
+  push:
+    branches: ['build/macos']
 
 jobs:
   build:
