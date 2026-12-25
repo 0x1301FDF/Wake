@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.6] — 2026-12-25
+
+- Fix: Token counts for Claude Code sessions were too high, because a reply saved as several lines was counted once per line. This also affected Insights and the year in review
+- Update: Token counts now include tokens read from cache for every agent, so agents can be compared with each other. Totals for Claude Code, OpenCode, Kilo Code and MiMo Code go up
+- Fix: Command output and Codex's own markers no longer count as prompts you sent
+
+## [0.11.5] — 2026-12-24
+
+- Fix: Sessions from recent OpenCode versions show the assistant's replies again, not only what you typed (#97)
+
 ## [0.11.4] — 2026-12-23
 
 - New: Wake tells you before Claude Code deletes old sessions. A notice above the session list counts the sessions due in the next 7 days; open it to see which ones, and the one setting that keeps them longer (#80, thanks @yifengingit)
